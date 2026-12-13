@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { ResponsiveContainer, BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
-import { createIcons, X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck, GraduationCap, LogOut } from "lucide";
-const allIcons = { X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck, GraduationCap, LogOut };
+import { createIcons, X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck, GraduationCap, LogOut, Download } from "lucide";
+const allIcons = { X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck, GraduationCap, LogOut, Download };
 import IMG1 from "./assets/img1.png";
 import MALE_DOCTOR from "./assets/doctor-male.svg";
 import FEMALE_DOCTOR from "./assets/doctor-female.svg";
@@ -138,6 +138,158 @@ import AITutor from "./components/AITutor.jsx";
       { month: "Dec", Consultation: 158000, Treatment: 412000 }
     ];
 
+    async function assetToDataUrl(assetUrl) {
+      const response = await fetch(assetUrl);
+      if (!response.ok) throw new Error("Unable to load report logo");
+      const blob = await response.blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Unable to read report logo"));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function createSamplePracticeReportPdf(jsPDF, logoData) {
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const completedVisits = WEEKLY_STATS.reduce((sum, day) => sum + day.Completed, 0);
+      const pendingVisits = WEEKLY_STATS.reduce((sum, day) => sum + day.Pending, 0);
+      const december = REVENUE_DATA.at(-1);
+      const decemberRevenue = december.Consultation + december.Treatment;
+
+      doc.setProperties({
+        title: "Genesis Practice Performance Report - December 2026",
+        subject: "Sample clinic performance report",
+        author: "Genesis Hair & Skin",
+        creator: "Genesis Clinical Intelligence Suite"
+      });
+
+      doc.setFillColor(246, 243, 237);
+      doc.rect(0, 0, 210, 297, "F");
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(9, 8, 192, 281, 4, 4, "F");
+      doc.addImage(logoData, "PNG", 16, 13, 44, 19, undefined, "FAST");
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(36, 41, 38);
+      doc.setFontSize(10);
+      doc.text("PRACTICE PERFORMANCE REPORT", 194, 18, { align: "right" });
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(112, 116, 112);
+      doc.setFontSize(8);
+      doc.text("December 2026  |  Sample export", 194, 24, { align: "right" });
+      doc.text("Patia, Bhubaneswar & Budharaja, Sambalpur", 194, 29, { align: "right" });
+      doc.setDrawColor(223, 216, 205);
+      doc.line(16, 39, 194, 39);
+
+      doc.setTextColor(18, 63, 55);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(21);
+      doc.text("A clear view of clinic performance", 16, 52);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(102, 109, 105);
+      doc.setFontSize(9);
+      doc.text("Aggregate operational insights for leadership review. No patient-identifiable data included.", 16, 59);
+
+      const cards = [
+        ["GROSS REVENUE", `INR ${decemberRevenue.toLocaleString("en-IN")}`, "+14.2% vs Nov"],
+        ["COMPLETED VISITS", String(completedVisits), "Across six clinic days"],
+        ["PENDING VISITS", String(pendingVisits), "Follow-up required"],
+        ["REVISIT RATE", "86%", "+3.1% this quarter"]
+      ];
+      cards.forEach(([label, value, detail], index) => {
+        const x = 16 + index * 45;
+        doc.setFillColor(index === 0 ? 236 : 247, index === 0 ? 242 : 245, index === 0 ? 239 : 240);
+        doc.roundedRect(x, 68, 41, 28, 2.5, 2.5, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(112, 116, 112);
+        doc.setFontSize(6.5);
+        doc.text(label, x + 4, 75);
+        doc.setTextColor(28, 37, 33);
+        doc.setFontSize(index === 0 ? 10.5 : 14);
+        doc.text(value, x + 4, 84);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(120, 126, 122);
+        doc.setFontSize(6.5);
+        doc.text(detail, x + 4, 91);
+      });
+
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(36, 41, 38);
+      doc.setFontSize(12);
+      doc.text("Six-month revenue trend", 16, 110);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(119, 124, 120);
+      doc.setFontSize(7.5);
+      doc.text("Consultation and treatment revenue in INR", 16, 116);
+      doc.setDrawColor(232, 227, 219);
+      [0, 1, 2].forEach((line) => doc.line(26, 128 + line * 13, 188, 128 + line * 13));
+      const maxRevenue = 600000;
+      REVENUE_DATA.forEach((entry, index) => {
+        const x = 31 + index * 26;
+        const consultationHeight = (entry.Consultation / maxRevenue) * 39;
+        const treatmentHeight = (entry.Treatment / maxRevenue) * 39;
+        const baseY = 165;
+        doc.setFillColor(183, 142, 77);
+        doc.roundedRect(x, baseY - consultationHeight, 6, consultationHeight, 1, 1, "F");
+        doc.setFillColor(29, 83, 72);
+        doc.roundedRect(x + 7, baseY - treatmentHeight, 6, treatmentHeight, 1, 1, "F");
+        doc.setTextColor(116, 121, 117);
+        doc.setFontSize(6.5);
+        doc.text(entry.month, x + 6.5, 171, { align: "center" });
+      });
+      doc.setFillColor(183, 142, 77);
+      doc.circle(151, 112.5, 1.3, "F");
+      doc.setTextColor(104, 109, 105);
+      doc.text("Consultation", 155, 114);
+      doc.setFillColor(29, 83, 72);
+      doc.circle(174, 112.5, 1.3, "F");
+      doc.text("Treatment", 178, 114);
+
+      doc.setFillColor(248, 246, 241);
+      doc.roundedRect(16, 181, 178, 50, 3, 3, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(36, 41, 38);
+      doc.setFontSize(11);
+      doc.text("December highlights", 22, 192);
+      const highlights = [
+        ["Treatment revenue", `INR ${december.Treatment.toLocaleString("en-IN")}`],
+        ["Consultation revenue", `INR ${december.Consultation.toLocaleString("en-IN")}`],
+        ["Total appointment flow", `${completedVisits + pendingVisits} visits`],
+        ["Completion rate", `${Math.round((completedVisits / (completedVisits + pendingVisits)) * 100)}%`]
+      ];
+      highlights.forEach(([label, value], index) => {
+        const y = 202 + index * 7;
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(105, 111, 107);
+        doc.setFontSize(7.5);
+        doc.text(label, 22, y);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(36, 41, 38);
+        doc.text(value, 188, y, { align: "right" });
+      });
+
+      doc.setFillColor(24, 28, 26);
+      doc.roundedRect(16, 241, 178, 27, 3, 3, "F");
+      doc.setTextColor(224, 193, 133);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8);
+      doc.text("LEADERSHIP NOTE", 22, 250);
+      doc.setTextColor(242, 239, 232);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text("Treatment revenue continues to lead growth. Prioritise overdue follow-ups", 22, 257);
+      doc.text("and maintain consistent review documentation across both branches.", 22, 262);
+
+      doc.setDrawColor(225, 219, 208);
+      doc.line(16, 276, 194, 276);
+      doc.setTextColor(133, 137, 133);
+      doc.setFontSize(6.5);
+      doc.text("Genesis Hair & Skin  |  Clinical Intelligence Suite", 16, 282);
+      doc.text("Sample report - aggregate demo data", 194, 282, { align: "right" });
+      return doc.output("blob");
+    }
+
     function StatusPill({ status }) {
       const map = {
         "Completed": "bg-success-container text-on-success-container",
@@ -201,12 +353,12 @@ import AITutor from "./components/AITutor.jsx";
       const [subView, setSubView] = useState("default");
       const [openMenus, setOpenMenus] = useState({
         clinical: true,
-        appointments: true,
+        appointments: false,
         patients: false,
-        care: true,
+        care: false,
         followups: false,
         learning: true,
-        practice: true
+        practice: false
       });
       const [mobileNavOpen, setMobileNavOpen] = useState(false);
       const [branchFilter, setBranchFilter] = useState("All Branches");
@@ -312,7 +464,7 @@ import AITutor from "./components/AITutor.jsx";
 
       return (
         <div className="app-shell min-h-screen flex text-light-on-surface">
-          {mobileNavOpen && <div className="fixed inset-0 bg-[#061d19]/55 backdrop-blur-sm z-30 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
+          {mobileNavOpen && <div className="fixed inset-0 bg-[#171917]/60 backdrop-blur-sm z-30 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
 
           {/* Premium clinic navigation */}
           <aside className={`premium-sidebar fixed lg:sticky top-0 left-0 z-40 w-[288px] min-h-screen max-h-screen flex flex-col glossy-sidebar transition-transform duration-surface-enter no-print ${mobileNavOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
@@ -516,7 +668,7 @@ import AITutor from "./components/AITutor.jsx";
                 <SimpleBilling invoices={invoices} setInvoices={setInvoices} getPatient={getPatient} showToast={showToast} />
               )}
               {activePage === "analytics" && (
-                <SimpleAnalytics doctors={doctors} appointments={appointments} />
+                <SimpleAnalytics showToast={showToast} />
               )}
               {activePage === "settings" && (
                 <SimpleSettings showToast={showToast} />
@@ -895,16 +1047,185 @@ import AITutor from "./components/AITutor.jsx";
       );
     }
 
-    function SimpleAnalytics() {
+    function SimpleAnalytics({ showToast }) {
+      const [pdfDownloadUrl, setPdfDownloadUrl] = useState("");
+      const [pdfLoadFailed, setPdfLoadFailed] = useState(false);
+      const completedVisits = WEEKLY_STATS.reduce((sum, day) => sum + day.Completed, 0);
+      const pendingVisits = WEEKLY_STATS.reduce((sum, day) => sum + day.Pending, 0);
+      const december = REVENUE_DATA.at(-1);
+      const decemberRevenue = december.Consultation + december.Treatment;
+
+      useEffect(() => {
+        let active = true;
+        let objectUrl = "";
+        Promise.all([import("jspdf"), assetToDataUrl(IMG1)])
+          .then(([{ jsPDF }, logoData]) => {
+            const pdfBlob = createSamplePracticeReportPdf(jsPDF, logoData);
+            objectUrl = URL.createObjectURL(pdfBlob);
+            if (active) {
+              setPdfDownloadUrl(objectUrl);
+            } else {
+              URL.revokeObjectURL(objectUrl);
+            }
+          })
+          .catch(() => {
+            if (active) setPdfLoadFailed(true);
+          });
+        return () => {
+          active = false;
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+        };
+      }, []);
+
+      const handleDownload = () => showToast("Sample PDF report downloaded.");
+
+      const metrics = [
+        { label: "Gross revenue", value: formatINR(decemberRevenue), detail: "+14.2% vs November", tone: "emerald" },
+        { label: "Completed visits", value: completedVisits, detail: "Across six clinic days", tone: "ivory" },
+        { label: "Completion rate", value: `${Math.round((completedVisits / (completedVisits + pendingVisits)) * 100)}%`, detail: `${pendingVisits} visits pending`, tone: "ivory" },
+        { label: "Average revisit", value: "86%", detail: "+3.1% this quarter", tone: "gold" }
+      ];
+
       return (
-        <div className="flex flex-col gap-gutter-lg">
-          <h1 className="font-headline text-headline-lg">Reports &amp; Revenue Analytics</h1>
-          <div className="glossy-card border border-light-outline-variant/80 rounded-lg p-gutter-lg h-80">
-            {ResponsiveContainer && (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={REVENUE_DATA}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" /><YAxis tickFormatter={v => `₹${v/1000}k`} /><Tooltip formatter={v => formatINR(v)} /><Legend /><Area type="monotone" dataKey="Treatment" stroke="#0D443E" fill="#DCECE6" /><Area type="monotone" dataKey="Consultation" stroke="#81542B" fill="#F7EAE0" /></AreaChart>
-              </ResponsiveContainer>
+        <div className="reports-page">
+          <header className="reports-header">
+            <div>
+              <p className="section-kicker">Practice intelligence</p>
+              <h1>Reports &amp; Analytics</h1>
+              <p>Track performance across both clinics and share a polished, aggregate leadership report.</p>
+            </div>
+            {pdfDownloadUrl ? (
+              <a href={pdfDownloadUrl} download="Genesis-Practice-Report-December-2026.pdf" onClick={handleDownload} className="report-download-primary">
+                <Icon name="download" className="w-4 h-4" />
+                <span>Download sample PDF</span>
+              </a>
+            ) : (
+              <button type="button" disabled className="report-download-primary">
+                <Icon name="download" className="w-4 h-4" />
+                <span>{pdfLoadFailed ? "PDF unavailable" : "Preparing PDF…"}</span>
+              </button>
             )}
+          </header>
+
+          <section className="report-kpi-grid" aria-label="December practice summary">
+            {metrics.map((metric) => (
+              <article key={metric.label} className={`report-kpi report-kpi--${metric.tone}`}>
+                <span>{metric.label}</span>
+                <strong>{metric.value}</strong>
+                <small>{metric.detail}</small>
+              </article>
+            ))}
+          </section>
+
+          <div className="reports-content-grid">
+            <section className="report-chart-card glossy-card">
+              <div className="report-card-heading">
+                <div>
+                  <p className="section-kicker">Revenue performance</p>
+                  <h2>Six-month growth</h2>
+                  <span>Consultation and treatment revenue</span>
+                </div>
+                <div className="report-chart-total">
+                  <small>December total</small>
+                  <strong>{formatINR(decemberRevenue)}</strong>
+                </div>
+              </div>
+              <div className="report-chart-area">
+                {ResponsiveContainer && (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={REVENUE_DATA} margin={{ top: 14, right: 10, left: 0, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="treatmentReportFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#303936" stopOpacity={0.24} />
+                          <stop offset="100%" stopColor="#303936" stopOpacity={0.02} />
+                        </linearGradient>
+                        <linearGradient id="consultationReportFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#B58A48" stopOpacity={0.26} />
+                          <stop offset="100%" stopColor="#B58A48" stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 5" stroke="#E4DED4" vertical={false} />
+                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#6E746F" }} axisLine={false} tickLine={false} />
+                      <YAxis tickFormatter={v => `₹${v/1000}k`} tick={{ fontSize: 10, fill: "#8A8E89" }} axisLine={false} tickLine={false} width={52} />
+                      <Tooltip formatter={v => formatINR(v)} contentStyle={{ borderRadius: 12, border: "1px solid #DED8CD", boxShadow: "0 12px 28px rgba(29, 34, 31, .1)" }} />
+                      <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "12px" }} />
+                      <Area type="monotone" dataKey="Treatment" stroke="#303936" strokeWidth={2.4} fill="url(#treatmentReportFill)" />
+                      <Area type="monotone" dataKey="Consultation" stroke="#B58A48" strokeWidth={2.4} fill="url(#consultationReportFill)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+              <div className="report-insight-row">
+                <span className="report-insight-icon"><Icon name="sparkles" className="w-4 h-4" /></span>
+                <div>
+                  <strong>Treatment revenue is leading growth</strong>
+                  <p>December treatment revenue is 18.1% above October, while consultation income remains steady.</p>
+                </div>
+              </div>
+            </section>
+
+            <aside className="report-export-card">
+              <div className="report-export-card__heading">
+                <div>
+                  <p className="section-kicker">Branded export</p>
+                  <h2>Report preview</h2>
+                </div>
+                <span>PDF</span>
+              </div>
+
+              <div className="report-paper" aria-label="Sample PDF report preview">
+                <div className="report-paper__header">
+                  <img src={IMG1} alt="Genesis Hair & Skin" />
+                  <div>
+                    <strong>Practice performance</strong>
+                    <small>December 2026 · Sample</small>
+                  </div>
+                </div>
+                <div className="report-paper__rule" />
+                <p className="report-paper__eyebrow">Leadership summary</p>
+                <h3>A clear view of clinic performance.</h3>
+                <div className="report-paper__metrics">
+                  <div><span>Revenue</span><strong>₹5.70L</strong></div>
+                  <div><span>Visits</span><strong>{completedVisits + pendingVisits}</strong></div>
+                  <div><span>Revisit</span><strong>86%</strong></div>
+                </div>
+                <div className="report-paper__chart" aria-hidden="true">
+                  {REVENUE_DATA.map((entry) => {
+                    const total = entry.Consultation + entry.Treatment;
+                    return (
+                      <div key={entry.month} className="report-paper__bar-column">
+                        <span style={{ height: `${Math.round((total / decemberRevenue) * 100)}%` }} />
+                        <small>{entry.month}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="report-paper__note">
+                  <strong>Monthly note</strong>
+                  <p>Growth is led by treatment revenue. Maintain follow-up consistency across both branches.</p>
+                </div>
+                <footer>Genesis Clinical Intelligence Suite · Aggregate demo data</footer>
+              </div>
+
+              {pdfDownloadUrl ? (
+                <a href={pdfDownloadUrl} download="Genesis-Practice-Report-December-2026.pdf" onClick={handleDownload} className="report-export-download">
+                  <span className="report-export-download__icon"><Icon name="download" className="w-4 h-4" /></span>
+                  <span>
+                    <strong>Download sample report</strong>
+                    <small>Branded A4 PDF · aggregate demo data</small>
+                  </span>
+                </a>
+              ) : (
+                <button type="button" disabled className="report-export-download">
+                  <span className="report-export-download__icon"><Icon name="download" className="w-4 h-4" /></span>
+                  <span>
+                    <strong>{pdfLoadFailed ? "PDF tools unavailable" : "Preparing sample report…"}</strong>
+                    <small>Branded A4 PDF · aggregate demo data</small>
+                  </span>
+                </button>
+              )}
+              <p className="report-export-privacy">The sample contains no patient-identifiable information.</p>
+            </aside>
           </div>
         </div>
       );
