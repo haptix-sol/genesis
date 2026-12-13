@@ -1,8 +1,12 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { ResponsiveContainer, BarChart, Bar, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
-import { createIcons, X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck } from "lucide";
-const allIcons = { X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck };
+import { createIcons, X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck, GraduationCap, LogOut } from "lucide";
+const allIcons = { X, LayoutDashboard, CalendarClock, Calendar, Users, Stethoscope, FileText, Sparkles, Repeat, IndianRupee, BarChart3, Settings, Smartphone, ChevronDown, ChevronRight, Menu, Search, Plus, CheckCircle2, UserPlus, CalendarCheck, GraduationCap, LogOut };
 import IMG1 from "./assets/img1.png";
+import MALE_DOCTOR from "./assets/doctor-male.svg";
+import FEMALE_DOCTOR from "./assets/doctor-female.svg";
+import LoginPage from "./components/LoginPage.jsx";
+import AITutor from "./components/AITutor.jsx";
 
     const safeStorage = {
       get(key, fallback) {
@@ -23,14 +27,33 @@ import IMG1 from "./assets/img1.png";
       return <span ref={hostRef} className="inline-flex items-center justify-center shrink-0" aria-hidden="true" />;
     }
 
+    function Avatar({ name, src, className = "w-10 h-10 rounded-full" }) {
+      const [imageFailed, setImageFailed] = useState(!src);
+      useEffect(() => setImageFailed(!src), [src]);
+      const initials = name
+        .replace(/^Dr\.\s*/i, "")
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase();
+
+      if (imageFailed) {
+        return <span className={`avatar-fallback ${className}`} role="img" aria-label={name}>{initials}</span>;
+      }
+
+      return <img src={src} alt={name} onError={() => setImageFailed(true)} className={className} />;
+    }
+
     const formatINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
 
     // ==================== MOCK DATA (WITH DR. RAJ MISHRA) ====================
     const INITIAL_DOCTORS = [
-      { id: "DOC-01", name: "Dr. Raj Mishra", qualifications: "MD (Dermatology), Founder & CEO", specialisation: "Hair Restoration, PRP, GFC & Clinical Dermatology", branch: "Patia, Bhubaneswar", availableDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], hours: "09:30 AM – 06:30 PM", fee: 800, room: "Chief Suite 101", liveStatus: "In Consultation", image: "https://lh3.googleusercontent.com/aida/ALJJyrAWW8fChT_mso-lzYnsRwWaV1k4wNMbrWWxMaq0m5jy47QdtmbJ-Vi1CDvlIyqlqrgpSIJxsWYUQDUx7XeSpA1gQQnR45DCd4-Zbm9dtaYK7XIhy1Zyjl0aQ2uWQkYWHcnQgb4rOGs7C3SWEGD3e-Nn6_iZbybRT6IvV6UluaPeT6KMuYXyPTkQskUlBCPZbDKcmRDHjeMecgbJgPaItOJ32Ln0lbePSI9r-15XTBJxGrGwRA", phone: "+91 96437 88487", revisitRate: 91 },
-      { id: "DOC-02", name: "Dr. Ananya Deshmukh", qualifications: "MD (Dermatology, Venereology & Leprology)", specialisation: "Pigmentation, Melasma & Laser Toning", branch: "Patia, Bhubaneswar", availableDays: ["Mon", "Tue", "Thu", "Fri", "Sat"], hours: "10:00 AM – 06:00 PM", fee: 700, room: "Suite 102", liveStatus: "Available", image: "https://lh3.googleusercontent.com/aida/ALJJyrAj3nkaZYqYQ7k6ik-3LYUsaSYwDCDEf2IQ5-6kkqYR0wglU0JEq-ngczuWvNkw7MZRql_MWcOYCFNhVMn3eshijzIpLGsvNERiylvH3MySHQJQZLlJVh2I_LeFQ-u2Ri-m_n8Dr0InGyL8ECEedZFesqCibx9kkOZPjnITLDYUvFQWlxuioqjcKUXgJ1PR5s_tXI3-AO6NssLACWyfXVMUn4jtEb34O1zuLm6vBGkNh7bYA76k", phone: "+91 98204 11234", revisitRate: 85 },
-      { id: "DOC-03", name: "Dr. Meera Krishnan", qualifications: "DDVL, PG Dip. Aesthetic Medicine", specialisation: "Acne, Scars & Skin Rejuvenation", branch: "Budharaja, Sambalpur", availableDays: ["Mon", "Wed", "Thu", "Fri", "Sat"], hours: "10:00 AM – 06:00 PM", fee: 650, room: "Suite 201", liveStatus: "Next at 11:00 AM", image: "https://lh3.googleusercontent.com/aida/ALJJyrD-pf_oD4lFYbJQizQkGcD3aG5HYotIzGtXvazmUEZJB3U3NMr-tE2U8qs_pOqPlu9rdJAy-qnVzpTfTum_ZxB5SWpp6tleS5NcjhTYZfSavpMdduKboXp0Aqcu-s5wjtijgqLondySsDk4UB41GDPCSkWdE3VpLhin0Nx_7xzyQjOb0gKbAWx77ZeUoQSi_qtquI3IiCBbRob0seQZ1ig-W3f8NlbvuEendI4YwhzNmG5DRU0", phone: "+91 97761 44012", revisitRate: 82 },
-      { id: "DOC-04", name: "Dr. Vikramaditya Nair", qualifications: "MS, MCh, Aesthetic & Laser Specialist", specialisation: "Laser Dermatology & FUE Hair Transplant", branch: "Budharaja, Sambalpur", availableDays: ["Tue", "Wed", "Fri", "Sat", "Sun"], hours: "11:00 AM – 07:00 PM", fee: 900, room: "Laser Suite 202", liveStatus: "Available", image: "https://lh3.googleusercontent.com/aida/ALJJyrCewsgDju77vVHiqYmR5DWt1vhTltLP0wa0xu8a-psDVOQTYgzCabvJC1yDpg-FYGjNA13HLOt8xPUeY6c3Ef_JUIYEju_0ub_SY6yZkOnVZan15rTIarCwtG-Ps2qA3ViJEDZ-1h_jy8O9sWjaQtvtRMtC3XjUgEAvHi_FJTNhRDpqLA4ZtkHEh-fvvDSdW5Vm575_qwA7f2G20UdWCu9CNNz1hcaWoF2NqAeSuBIc-qXnJTnFjA", phone: "+91 99372 88310", revisitRate: 87 }
+      { id: "DOC-01", name: "Dr. Raj Mishra", qualifications: "MD (Dermatology), Founder & CEO", specialisation: "Hair Restoration, PRP, GFC & Clinical Dermatology", branch: "Patia, Bhubaneswar", availableDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], hours: "09:30 AM – 06:30 PM", fee: 800, room: "Chief Suite 101", liveStatus: "In Consultation", image: MALE_DOCTOR, phone: "+91 96437 88487", revisitRate: 91 },
+      { id: "DOC-02", name: "Dr. Ananya Deshmukh", qualifications: "MD (Dermatology, Venereology & Leprology)", specialisation: "Pigmentation, Melasma & Laser Toning", branch: "Patia, Bhubaneswar", availableDays: ["Mon", "Tue", "Thu", "Fri", "Sat"], hours: "10:00 AM – 06:00 PM", fee: 700, room: "Suite 102", liveStatus: "Available", image: FEMALE_DOCTOR, phone: "+91 98204 11234", revisitRate: 85 },
+      { id: "DOC-03", name: "Dr. Meera Krishnan", qualifications: "DDVL, PG Dip. Aesthetic Medicine", specialisation: "Acne, Scars & Skin Rejuvenation", branch: "Budharaja, Sambalpur", availableDays: ["Mon", "Wed", "Thu", "Fri", "Sat"], hours: "10:00 AM – 06:00 PM", fee: 650, room: "Suite 201", liveStatus: "Next at 11:00 AM", image: FEMALE_DOCTOR, phone: "+91 97761 44012", revisitRate: 82 },
+      { id: "DOC-04", name: "Dr. Vikramaditya Nair", qualifications: "MS, MCh, Aesthetic & Laser Specialist", specialisation: "Laser Dermatology & FUE Hair Transplant", branch: "Budharaja, Sambalpur", availableDays: ["Tue", "Wed", "Fri", "Sat", "Sun"], hours: "11:00 AM – 07:00 PM", fee: 900, room: "Laser Suite 202", liveStatus: "Available", image: MALE_DOCTOR, phone: "+91 99372 88310", revisitRate: 87 }
     ];
 
     const PATIENT_SEED = [
@@ -136,8 +159,44 @@ import IMG1 from "./assets/img1.png";
       return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-label-md whitespace-nowrap shadow-sm ${map[status] || "bg-light-surface-container text-light-on-surface-variant"}`}>{status}</span>;
     }
 
-    // ==================== MAIN APP WITH MENUS & SUBMENUS ====================
+    const AUTH_SESSION_KEY = "genesis_demo_session";
+
+    function readAuthSession() {
+      try {
+        const saved = window.sessionStorage.getItem(AUTH_SESSION_KEY) || window.localStorage.getItem(AUTH_SESSION_KEY);
+        return saved ? JSON.parse(saved) : null;
+      } catch {
+        return null;
+      }
+    }
+
     function App() {
+      const [session, setSession] = useState(readAuthSession);
+
+      const handleLogin = (profile, remember) => {
+        try {
+          const storage = remember ? window.localStorage : window.sessionStorage;
+          const otherStorage = remember ? window.sessionStorage : window.localStorage;
+          storage.setItem(AUTH_SESSION_KEY, JSON.stringify(profile));
+          otherStorage.removeItem(AUTH_SESSION_KEY);
+        } catch {}
+        setSession(profile);
+      };
+
+      const handleLogout = () => {
+        try {
+          window.localStorage.removeItem(AUTH_SESSION_KEY);
+          window.sessionStorage.removeItem(AUTH_SESSION_KEY);
+        } catch {}
+        setSession(null);
+      };
+
+      if (!session) return <LoginPage onLogin={handleLogin} />;
+      return <ClinicApp session={session} onLogout={handleLogout} />;
+    }
+
+    // ==================== AUTHENTICATED CLINIC WORKSPACE ====================
+    function ClinicApp({ session, onLogout }) {
       const [activePage, setActivePage] = useState("overview");
       const [subView, setSubView] = useState("default");
       const [openMenus, setOpenMenus] = useState({
@@ -146,6 +205,7 @@ import IMG1 from "./assets/img1.png";
         patients: false,
         care: true,
         followups: false,
+        learning: true,
         practice: true
       });
       const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -232,6 +292,13 @@ import IMG1 from "./assets/img1.png";
           ]
         },
         {
+          key: "learning",
+          title: "Learning & Support",
+          items: [
+            { id: "ai-tutor", label: "AI Tutor", icon: "graduation-cap", badge: "New" }
+          ]
+        },
+        {
           key: "practice",
           title: "Practice & Admin",
           items: [
@@ -244,14 +311,17 @@ import IMG1 from "./assets/img1.png";
       ];
 
       return (
-        <div className="min-h-screen flex text-light-on-surface">
-          {mobileNavOpen && <div className="fixed inset-0 bg-light-scrim/35 z-30 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
+        <div className="app-shell min-h-screen flex text-light-on-surface">
+          {mobileNavOpen && <div className="fixed inset-0 bg-[#061d19]/55 backdrop-blur-sm z-30 lg:hidden" onClick={() => setMobileNavOpen(false)} />}
 
-          {/* Glossy Gradient Sidebar with Expandable Menus & Sub-menus */}
-          <aside className={`fixed lg:sticky top-0 left-0 z-40 w-[276px] min-h-screen max-h-screen flex flex-col glossy-sidebar border-r border-light-outline-variant/80 transition-transform duration-surface-enter no-print ${mobileNavOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
-            <div className="h-20 px-gutter-lg flex items-center justify-between border-b border-light-outline-variant/70 shrink-0">
-              <img src={IMG1} alt="Genesis Hair &amp; Skin" className="h-10 w-auto object-contain" />
-              <button type="button" onClick={() => setMobileNavOpen(false)} className="lg:hidden p-1.5 rounded text-light-on-surface-variant" aria-label="Close navigation">
+          {/* Premium clinic navigation */}
+          <aside className={`premium-sidebar fixed lg:sticky top-0 left-0 z-40 w-[288px] min-h-screen max-h-screen flex flex-col glossy-sidebar transition-transform duration-surface-enter no-print ${mobileNavOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+            <div className="brand-panel h-24 px-gutter-lg flex items-center justify-between shrink-0">
+              <div className="brand-panel__logo">
+                <img src={IMG1} alt="Genesis Hair &amp; Skin" className="h-9 w-auto object-contain" />
+                <span>Clinical Intelligence Suite</span>
+              </div>
+              <button type="button" onClick={() => setMobileNavOpen(false)} className="lg:hidden p-2 rounded-full text-white/70 hover:bg-white/10 hover:text-white" aria-label="Close navigation">
                 <Icon name="x" className="w-4 h-4" />
               </button>
             </div>
@@ -283,6 +353,7 @@ import IMG1 from "./assets/img1.png";
                                 if (hasSub) toggleGroup(item.subMenuKey);
                                 setActivePage(item.id);
                                 setSubView("default");
+                                setMobileNavOpen(false);
                                 if (item.id !== "patients") setSelectedPatientId(null);
                               }}
                               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-left transition-all ${
@@ -339,22 +410,24 @@ import IMG1 from "./assets/img1.png";
               ))}
             </nav>
 
-            {/* Logged-in Profile: Dr. Raj Mishra */}
-            <div className="p-3.5 border-t border-light-outline-variant/80 bg-gradient-to-r from-light-surface-container-low to-light-surface-container-lowest shrink-0">
-              <div className="flex items-center gap-3">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAWW8fChT_mso-lzYnsRwWaV1k4wNMbrWWxMaq0m5jy47QdtmbJ-Vi1CDvlIyqlqrgpSIJxsWYUQDUx7XeSpA1gQQnR45DCd4-Zbm9dtaYK7XIhy1Zyjl0aQ2uWQkYWHcnQgb4rOGs7C3SWEGD3e-Nn6_iZbybRT6IvV6UluaPeT6KMuYXyPTkQskUlBCPZbDKcmRDHjeMecgbJgPaItOJ32Ln0lbePSI9r-15XTBJxGrGwRA" alt="Dr. Raj Mishra" className="w-10 h-10 rounded-full object-cover border-2 border-light-primary/30 shadow-sm" />
+            {/* Signed-in profile */}
+            <div className="sidebar-profile shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar name={session.name || "Dr. Raj Mishra"} src={doctors[0]?.image} className="w-10 h-10 rounded-full object-cover ring-2 ring-white/20" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-label-md text-light-on-surface truncate">Dr. Raj Mishra</div>
-                  <div className="text-body-sm text-light-on-surface-variant truncate">MD (Dermatology) · Founder</div>
+                  <div className="text-label-md text-white truncate">{session.name}</div>
+                  <div className="text-body-sm text-white/55 truncate">{session.role}</div>
                 </div>
+                <button type="button" onClick={onLogout} className="sidebar-logout" aria-label="Sign out" title="Sign out">
+                  <Icon name="log-out" className="w-4 h-4" />
+                </button>
               </div>
             </div>
           </aside>
 
-          {/* Main Content Wrapper */}
+          {/* Main content */}
           <div className="flex-1 flex flex-col min-w-0">
-            {/* Glossy Top Bar */}
-            <header className="sticky top-0 z-20 h-20 bg-light-surface-container-lowest/90 border-b border-light-outline-variant/80 px-gutter-lg lg:px-gutter-xl flex items-center justify-between gap-4 shadow-sm no-print">
+            <header className="premium-topbar sticky top-0 z-20 h-20 px-gutter-lg lg:px-gutter-xl flex items-center justify-between gap-4 no-print">
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <button type="button" onClick={() => setMobileNavOpen(true)} className="lg:hidden p-2 rounded-md glossy-btn-secondary border border-light-outline-variant" aria-label="Open menu">
                   <Icon name="menu" className="w-5 h-5" />
@@ -385,9 +458,9 @@ import IMG1 from "./assets/img1.png";
                   <option>Budharaja, Sambalpur</option>
                 </select>
 
-                <button type="button" onClick={() => setActivePage("portal")} className="hidden xl:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-light-outline-variant glossy-btn-secondary text-label-md text-light-on-surface">
-                  <Icon name="smartphone" className="w-4 h-4 text-light-primary" />
-                  <span>Patient Portal</span>
+                <button type="button" onClick={() => setActivePage("ai-tutor")} className="hidden xl:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-light-outline-variant glossy-btn-secondary text-label-md text-light-on-surface">
+                  <Icon name="graduation-cap" className="w-4 h-4 text-light-tertiary" />
+                  <span>Ask AI Tutor</span>
                 </button>
 
                 <button type="button" onClick={() => setShowBookModal(true)} className="inline-flex items-center gap-2 px-4 py-2 rounded-full glossy-btn-primary text-label-md">
@@ -397,9 +470,10 @@ import IMG1 from "./assets/img1.png";
               </div>
             </header>
 
-            <main className="flex-1 p-gutter-lg lg:p-gutter-xl max-w-[1440px] w-full mx-auto">
+            <main className="premium-main flex-1 p-gutter-lg lg:p-gutter-xl max-w-[1480px] w-full mx-auto">
               {activePage === "overview" && (
                 <GlossyOverview
+                  userName={session.name}
                   patients={patients}
                   doctors={doctors}
                   appointments={appointments}
@@ -447,6 +521,9 @@ import IMG1 from "./assets/img1.png";
               {activePage === "settings" && (
                 <SimpleSettings showToast={showToast} />
               )}
+              {activePage === "ai-tutor" && (
+                <AITutor />
+              )}
               {activePage === "portal" && (
                 <SimplePortal patients={patients} appointments={appointments} treatments={treatments} getDoctor={getDoctor} />
               )}
@@ -471,7 +548,7 @@ import IMG1 from "./assets/img1.png";
     }
 
     // ==================== GLOSSY GRADIENT OVERVIEW ====================
-    function GlossyOverview({ patients, doctors, appointments, setAppointments, followUps, invoices, getPatient, getDoctor, onNavigate, onOpenPatient, onAddPatient, showToast }) {
+    function GlossyOverview({ userName, patients, doctors, appointments, setAppointments, followUps, invoices, getPatient, getDoctor, onNavigate, onOpenPatient, onAddPatient, showToast }) {
       const [queueFilter, setQueueFilter] = useState("All");
       const todayApts = appointments.filter((a) => a.date === "2026-12-13");
       const visibleQueue = todayApts.filter((a) => queueFilter === "All" || (queueFilter === "Active" ? a.status !== "Completed" : a.status === "Completed"));
@@ -496,7 +573,7 @@ import IMG1 from "./assets/img1.png";
                   <span>Genesis Hair &amp; Skin</span>
                 </div>
                 <h1 className="font-headline text-display-lg text-light-on-primary text-balance">
-                  Welcome back, Dr. Raj Mishra
+                  Welcome back, {userName}
                 </h1>
                 <p className="text-body-lg text-light-on-primary/90 text-pretty">
                   {todayApts.length} consultations are scheduled today across Patia and Budharaja suites, with {dueFollowUps.length} patient follow-ups ready for outreach.
@@ -506,14 +583,30 @@ import IMG1 from "./assets/img1.png";
                     <Icon name="user-plus" className="w-4 h-4 text-light-primary" />
                     <span>Register Patient</span>
                   </button>
-                  <button type="button" onClick={() => onNavigate("prescriptions")} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-light-surface-container-lowest/15 border border-light-surface-container-lowest/30 text-light-on-primary text-label-md hover:bg-light-surface-container-lowest/25">
+                  <button type="button" onClick={() => onNavigate("prescriptions")} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-light-surface-container-lowest/10 border border-light-surface-container-lowest/20 text-light-on-primary text-label-md hover:bg-light-surface-container-lowest/20">
                     <Icon name="file-text" className="w-4 h-4" />
                     <span>Write Digital Rx</span>
                   </button>
+                  <button type="button" onClick={() => onNavigate("ai-tutor")} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#c9a96b]/15 border border-[#ddc28c]/35 text-[#f7e8c9] text-label-md hover:bg-[#c9a96b]/25">
+                    <Icon name="graduation-cap" className="w-4 h-4" />
+                    <span>Open AI Tutor</span>
+                  </button>
                 </div>
               </div>
-              <div className="w-full md:w-56 h-44 rounded-md overflow-hidden border border-light-surface-container-lowest/30 shadow-lg shrink-0 relative z-10">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCZGuLDYCfADvEt4VCMXuwu8ARK1SLkVGQU2PSzPnEl_iMoxJkpV1c6mvCZpiLNpNN_8P_WHK2EyeEHy4hdQY1jKW-t12KYOOu1AOerewMgeGhJzYr-v5WvLh2ST9DjVKXm0Q_R2gBI3s2ieB7AvouFDRxmN4cwLMt7fEc4ecomyJiOMJvckBBqJZZShX5YVPRKiCztMm5ySXzHfDx9POwq1pTp2Oava0fbHqG2moYMveKwxH8dGBWA_gaeuLrSRIszRQ" alt="Genesis Hair & Skin Suite" className="w-full h-full object-cover" />
+              <div className="hero-care-card w-full md:w-60 min-h-48 shrink-0 relative z-10">
+                <div className="hero-care-card__top">
+                  <span><Icon name="sparkles" className="w-3.5 h-3.5" /> Live clinic</span>
+                  <small>On schedule</small>
+                </div>
+                <div className="hero-care-card__metric">
+                  <strong>{todayApts.length}</strong>
+                  <span>visits scheduled</span>
+                </div>
+                <div className="hero-care-card__divider" />
+                <div className="hero-care-card__footer">
+                  <span><i className="bg-[#98d4b4]" />{todayApts.filter((a) => a.status === "Completed").length} completed</span>
+                  <span><i className="bg-[#e1c27f]" />{dueFollowUps.length} follow-ups</span>
+                </div>
               </div>
             </section>
 
@@ -526,7 +619,7 @@ import IMG1 from "./assets/img1.png";
                 {doctors.map((d) => (
                   <div key={d.id} className="flex items-center justify-between gap-3 p-2.5 rounded-md bg-light-surface-container-low/80 border border-light-outline-variant/70">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img src={d.image} alt={d.name} className="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0" />
+                      <Avatar name={d.name} src={d.image} className="w-10 h-10 rounded-full object-cover border border-light-outline-variant shrink-0" />
                       <div className="min-w-0">
                         <div className="text-label-md text-light-on-surface truncate">{d.name}</div>
                         <div className="text-body-sm text-light-on-surface-variant truncate">{d.room}</div>
@@ -699,7 +792,7 @@ import IMG1 from "./assets/img1.png";
           <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
             {doctors.map(d => (
               <div key={d.id} className="glossy-card border border-light-outline-variant/80 rounded-lg p-gutter-lg flex items-center gap-4">
-                <img src={d.image} alt={d.name} className="w-20 h-20 rounded-lg object-cover border border-light-outline-variant" />
+                <Avatar name={d.name} src={d.image} className="w-20 h-20 rounded-lg object-cover border border-light-outline-variant shrink-0" />
                 <div>
                   <h2 className="font-headline text-headline-md">{d.name}</h2>
                   <div className="text-body-sm font-bold text-light-primary">{d.qualifications}</div>
